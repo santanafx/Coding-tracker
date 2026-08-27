@@ -10,7 +10,7 @@ var tableExists = connection.Query<int>(
 
 if (tableExists == 0)
 {
-    var createTableSql = @"
+  var createTableSql = @"
     CREATE TABLE CodingSessions (
         Id INT PRIMARY KEY IDENTITY(1,1),
         StartTime DATETIME NOT NULL,
@@ -20,89 +20,89 @@ if (tableExists == 0)
         CreatedAt DATETIME NOT NULL DEFAULT GETDATE()
     )";
 
-    connection.Execute(createTableSql);
+  connection.Execute(createTableSql);
 }
 
-while (true)
+System.Console.WriteLine("Escolha as opcoes do menu:");
+System.Console.WriteLine("1 - Adicionar dado");
+System.Console.WriteLine("2 - Remover dado");
+System.Console.WriteLine("3 - Atualizar dado");
+System.Console.WriteLine("4 - Listar todos dados");
+
+string option = Console.ReadLine();
+
+if (option == "1")
 {
-    Console.Clear();
-    Console.WriteLine("=== Coding Tracker ===");
-    Console.WriteLine("1 - Registrar sessao");
-    Console.WriteLine("2 - Listar sessoes");
-    Console.WriteLine("0 - Sair");
-    Console.Write("Opcao: ");
+  System.Console.WriteLine("Insira os dados:");
+  System.Console.WriteLine("StartTime = dd/MM/yyyy");
 
-    var option = Console.ReadLine();
+  DateTime.TryParse(Console.ReadLine(), out DateTime startTime);
 
-    switch (option)
-    {
-        case "1":
-            RegisterSession(connection);
-            break;
-        case "2":
-            ListSessions(connection);
-            break;
-        case "0":
-            return;
-    }
+  System.Console.WriteLine("EndTime = dd/MM/yyyy");
+
+  DateTime.TryParse(Console.ReadLine(), out DateTime endTime);
+
+  System.Console.WriteLine("Description:");
+
+  string description = Console.ReadLine();
+
+  var sql = "INSERT INTO CodingSessions (StartTime, EndTime, Description) VALUES (@StartTime, @EndTime, @Description)";
+  connection.Execute(sql, new { StartTime = startTime, EndTime = endTime, Description = description });
 }
 
-static void RegisterSession(SqlConnection connection)
+if (option == "2")
 {
-    Console.Clear();
-    Console.WriteLine("=== Nova Sessao de Codigo ===\n");
+  System.Console.WriteLine("Digite o id da linha que deseja remover:");
 
-    DateTime startTime;
-    while (true)
-    {
-        Console.Write("Inicio (dd/MM/yyyy HH:mm): ");
-        if (DateTime.TryParseExact(Console.ReadLine(), "dd/MM/yyyy HH:mm",
-            System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out startTime))
-            break;
-        Console.WriteLine("Formato invalido!\n");
-    }
+  var sessions = connection.Query("SELECT * FROM CodingSessions").ToList();
 
-    DateTime endTime;
-    while (true)
-    {
-        Console.Write("Fim (dd/MM/yyyy HH:mm): ");
-        if (DateTime.TryParseExact(Console.ReadLine(), "dd/MM/yyyy HH:mm",
-            System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out endTime))
-            break;
-        Console.WriteLine("Formato invalido!\n");
-    }
+  foreach (var session in sessions)
+  {
+    Console.WriteLine($"{session.Id} | {session.StartTime} | {session.EndTime} | {session.Description}");
+  }
 
-    Console.Write("Descricao (opcional): ");
-    var description = Console.ReadLine();
+  string selectedOption = Console.ReadLine();
 
-    var sql = "INSERT INTO CodingSessions (StartTime, EndTime, Description) VALUES (@StartTime, @EndTime, @Description)";
-    connection.Execute(sql, new { StartTime = startTime, EndTime = endTime, Description = description });
-
-    Console.WriteLine("\nSessao registrada!");
-    Console.WriteLine("Pressione Enter...");
-    Console.ReadLine();
+  connection.Execute("DELETE FROM CodingSessions WHERE Id = @Id", new { Id = selectedOption });
 }
 
-static void ListSessions(SqlConnection connection)
+if (option == "3")
 {
-    Console.Clear();
-    Console.WriteLine("=== Sessoes de Codigo ===\n");
+  System.Console.WriteLine("Escolha o id:");
+  string id = Console.ReadLine();
+  System.Console.WriteLine("Insira os dados:");
+  System.Console.WriteLine("StartTime = dd/MM/yyyy");
 
-    var sessions = connection.Query("SELECT Id, StartTime, EndTime, Duration, Description FROM CodingSessions ORDER BY StartTime DESC");
+  System.Console.Write("StartTime = dd/MM/yyyy: ");
+  if (!DateTime.TryParse(Console.ReadLine(), out DateTime startTime) || startTime < new DateTime(1753, 1, 1))
+  {
+    System.Console.WriteLine("Data inválida!");
+    return;
+  }
 
-    foreach (var session in sessions)
-    {
-        Console.WriteLine($"ID: {session.Id}");
-        Console.WriteLine($"Inicio: {((DateTime)session.StartTime):dd/MM/yyyy HH:mm}");
-        Console.WriteLine($"Fim: {((DateTime)session.EndTime):dd/MM/yyyy HH:mm}");
-        Console.WriteLine($"Duracao: {session.Duration} min");
-        Console.WriteLine($"Descricao: {session.Description ?? "Nenhuma"}");
-        Console.WriteLine(new string('-', 40));
-    }
+  System.Console.Write("EndTime = dd/MM/yyyy: ");
+  if (!DateTime.TryParse(Console.ReadLine(), out DateTime endTime) || endTime < new DateTime(1753, 1, 1))
+  {
+    System.Console.WriteLine("Data inválida!");
+    return;
+  }
 
-    Console.WriteLine("\nPressione Enter...");
-    Console.ReadLine();
+  System.Console.Write("Description: ");
+  string description = Console.ReadLine();
+
+  connection.Execute("UPDATE CodingSessions SET StartTime = @StartTime, EndTime = @EndTime, Description = @Description WHERE Id = @Id", new { Id = id, StartTime = startTime, EndTime = endTime, Description = description });
 }
+
+if (option == "4")
+{
+  var sessions = connection.Query("SELECT * FROM CodingSessions").ToList();
+
+  foreach (var session in sessions)
+  {
+    Console.WriteLine($"{session.Id} | {session.StartTime} | {session.EndTime} | {session.Description}");
+  }
+}
+
+
+
 
