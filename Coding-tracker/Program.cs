@@ -12,6 +12,18 @@ var tableExists2 = connection.Query<int>(
     "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'Languages'"
 ).First();
 
+if (tableExists2 == 0)
+{
+  var createTableSql = @"
+    CREATE TABLE Languages (
+        Id INT PRIMARY KEY IDENTITY(1,1),
+        Name NVARCHAR(200) NULL,
+        CreatedAt DATETIME NOT NULL DEFAULT GETDATE()
+    )";
+
+  connection.Execute(createTableSql);
+}
+
 if (tableExists == 0)
 {
   var createTableSql = @"
@@ -21,19 +33,9 @@ if (tableExists == 0)
         EndTime DATETIME NULL,
         Duration AS DATEDIFF(MINUTE, StartTime, EndTime),
         Description NVARCHAR(200) NULL,
-        CreatedAt DATETIME NOT NULL DEFAULT GETDATE()
-    )";
-
-  connection.Execute(createTableSql);
-}
-
-if (tableExists2 == 0)
-{
-  var createTableSql = @"
-    CREATE TABLE Languages (
-        Id INT PRIMARY KEY IDENTITY(1,1),
-        Name NVARCHAR(200) NULL,
-        CreatedAt DATETIME NOT NULL DEFAULT GETDATE()
+        LanguageId INT NULL,
+        CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+        FOREIGN KEY (LanguageId) REFERENCES Languages(Id)
     )";
 
   connection.Execute(createTableSql);
@@ -51,6 +53,9 @@ while (option != "0")
   System.Console.WriteLine("5 - Ordene os dados por alguma coluna StartTime, EndTime, Description");
   System.Console.WriteLine("6 - Limite o retorno de 2 linhas");
   System.Console.WriteLine("7 - Insira umma nova linguagem");
+  System.Console.WriteLine("8 - Listar sessoes com nome da linguagem (INNER JOIN)");
+  System.Console.WriteLine("9 - Listar todas as sessoes com linguagem (LEFT JOIN)");
+  System.Console.WriteLine("10 - Vincular sessao a uma linguagem");
   System.Console.WriteLine("Digite 0 para sair do programa");
 
   option = Console.ReadLine();
@@ -157,6 +162,59 @@ while (option != "0")
     string name = Console.ReadLine();
     var sql = "INSERT INTO Languages (Name) VALUES (@Name)";
     connection.Execute(sql, new { Name = name });
+  }
+
+  if (option == "8")
+  {
+    var sessions = connection.Query(@"
+      SELECT CS.Id, CS.StartTime, CS.EndTime, CS.Description, L.Name AS Language
+      FROM CodingSessions CS
+      INNER JOIN Languages L ON CS.LanguageId = L.Id
+    ").ToList();
+
+    foreach (var session in sessions)
+    {
+      Console.WriteLine($"{session.Id} | {session.StartTime} | {session.EndTime} | {session.Description} | {session.Language}");
+    }
+  }
+
+  if (option == "9")
+  {
+    var sessions = connection.Query(@"
+  SELECT CodingSessions.Id, CodingSessions.StartTime, CodingSessions.EndTime, CodingSessions.Description, Languages.Name AS Language
+  FROM CodingSessions
+  INNER JOIN Languages ON CodingSessions.LanguageId = Languages.Id
+    ").ToList();
+
+    foreach (var session in sessions)
+    {
+      Console.WriteLine($"{session.Id} | {session.StartTime} | {session.EndTime} | {session.Description} | {session.Language}");
+    }
+  }
+
+  if (option == "10")
+  {
+    var sessions = connection.Query("SELECT * FROM CodingSessions").ToList();
+    Console.WriteLine("Sessoes disponiveis:");
+    foreach (var session in sessions)
+    {
+      Console.WriteLine($"{session.Id} | {session.Description}");
+    }
+
+    System.Console.WriteLine("Digite o Id da sessao:");
+    string sessionId = Console.ReadLine();
+
+    var languages = connection.Query("SELECT * FROM Languages").ToList();
+    Console.WriteLine("Linguagens disponiveis:");
+    foreach (var lang in languages)
+    {
+      Console.WriteLine($"{lang.Id} | {lang.Name}");
+    }
+
+    System.Console.WriteLine("Digite o Id da linguagem:");
+    string languageId = Console.ReadLine();
+
+    connection.Execute("UPDATE CodingSessions SET LanguageId = @LanguageId WHERE Id = @Id", new { LanguageId = languageId, Id = sessionId });
   }
 }
 
