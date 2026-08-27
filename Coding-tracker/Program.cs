@@ -32,6 +32,8 @@ while (option != "0")
   System.Console.WriteLine("2 - Remover dado");
   System.Console.WriteLine("3 - Atualizar dado");
   System.Console.WriteLine("4 - Listar todos dados");
+  System.Console.WriteLine("5 - Ordene os dados por alguma coluna StartTime, EndTime, Description");
+  System.Console.WriteLine("6 - Limite o retorno de 2 linhas");
   System.Console.WriteLine("Digite 0 para sair do programa");
 
   option = Console.ReadLine();
@@ -101,6 +103,30 @@ while (option != "0")
   if (option == "4")
   {
     var sessions = connection.Query("SELECT * FROM CodingSessions").ToList();
+
+    foreach (var session in sessions)
+    {
+      Console.WriteLine($"{session.Id} | {session.StartTime} | {session.EndTime} | {session.Description}");
+    }
+  }
+
+  if (option == "5")
+  {
+    System.Console.WriteLine("Escolha a coluna digitando o nome");
+    string coluna = Console.ReadLine();
+    var sessions = connection.Query($"SELECT * FROM CodingSessions ORDER BY {coluna} DESC");
+
+    var lista = connection.Query("SELECT * FROM CodingSessions").ToList();
+
+    foreach (var item in lista)
+    {
+      Console.WriteLine($"{item.Id} | {item.StartTime} | {item.EndTime} | {item.Description}");
+    }
+  }
+
+  if (option == "6")
+  {
+    var sessions = connection.Query("SELECT TOP 2 * FROM CodingSessions");
 
     foreach (var session in sessions)
     {
