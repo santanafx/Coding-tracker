@@ -8,6 +8,10 @@ var tableExists = connection.Query<int>(
     "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'CodingSessions'"
 ).First();
 
+var tableExists2 = connection.Query<int>(
+    "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'Languages'"
+).First();
+
 if (tableExists == 0)
 {
   var createTableSql = @"
@@ -17,6 +21,18 @@ if (tableExists == 0)
         EndTime DATETIME NULL,
         Duration AS DATEDIFF(MINUTE, StartTime, EndTime),
         Description NVARCHAR(200) NULL,
+        CreatedAt DATETIME NOT NULL DEFAULT GETDATE()
+    )";
+
+  connection.Execute(createTableSql);
+}
+
+if (tableExists2 == 0)
+{
+  var createTableSql = @"
+    CREATE TABLE Languages (
+        Id INT PRIMARY KEY IDENTITY(1,1),
+        Name NVARCHAR(200) NULL,
         CreatedAt DATETIME NOT NULL DEFAULT GETDATE()
     )";
 
@@ -34,6 +50,7 @@ while (option != "0")
   System.Console.WriteLine("4 - Listar todos dados");
   System.Console.WriteLine("5 - Ordene os dados por alguma coluna StartTime, EndTime, Description");
   System.Console.WriteLine("6 - Limite o retorno de 2 linhas");
+  System.Console.WriteLine("7 - Insira umma nova linguagem");
   System.Console.WriteLine("Digite 0 para sair do programa");
 
   option = Console.ReadLine();
@@ -132,6 +149,14 @@ while (option != "0")
     {
       Console.WriteLine($"{session.Id} | {session.StartTime} | {session.EndTime} | {session.Description}");
     }
+  }
+
+  if (option == "7")
+  {
+    System.Console.WriteLine("Digite o nome da linguagem");
+    string name = Console.ReadLine();
+    var sql = "INSERT INTO Languages (Name) VALUES (@Name)";
+    connection.Execute(sql, new { Name = name });
   }
 }
 
